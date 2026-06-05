@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bingo</string>
+    <string name="title_activity_main">Bingo</string>
+    <string name="package_name">com.binggoo.app</string>
+    <string name="custom_url_scheme">com.binggoo.app</string>
+</resources>

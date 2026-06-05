@@ -1,0 +1,42 @@
+/*
+  theme.css — Global element defaults using design tokens from index.css @theme.
+  Do NOT redefine :root variables here — they live in @theme in index.css.
+*/
+
+/* Typography scale */
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Outfit', sans-serif;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+/* Form inputs */
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-dim);
+  font-weight: 500;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+/* Tables */
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+/* Link reset */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Selection highlight */
+::selection {
+  background: rgba(229, 9, 20, 0.3);
+  color: #fff;
+}

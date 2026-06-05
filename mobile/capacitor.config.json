@@ -1,0 +1,28 @@
+{
+  "appId": "com.binggoo.app",
+  "appName": "BINGO",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  },
+  "plugins": {
+    "App": {
+      "launchUrl": "/"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#e50914"
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"],
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#e50914"
+    }
+  }
+}

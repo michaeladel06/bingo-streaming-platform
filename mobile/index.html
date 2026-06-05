@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="apple-touch-icon" href="/icon.png" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Bingo</title>
+  <script>
+    // Automatically try to open the app if on mobile
+    (function() {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const isWeb = !window.location.hostname.includes('localhost');
+      
+      if (isMobile && isWeb && !window.location.pathname.startsWith('/admin') && !window.location.href.includes('no-redirect')) {
+        const path = window.location.pathname + window.location.search + window.location.hash;
+        const cleanPath = path.replace(/^\//, '');
+        // Try simplified custom scheme first
+        window.location.href = 'binggoo://' + cleanPath;
+        
+        // Fallback to Intent after 1000ms
+        setTimeout(() => {
+          const intentUrl = 'intent://' + cleanPath + '#Intent;scheme=binggoo;package=com.binggoo.app;end';
+          window.location.href = intentUrl;
+        }, 1000);
+      }
+    })();
+  </script>
+  <!-- WebTorrent browser build -->
+  <script src="https://cdn.jsdelivr.net/npm/webtorrent@latest/webtorrent.min.js"></script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>

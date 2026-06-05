@@ -1,0 +1,17 @@
+{
+  "name": "bingo-stream-server",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Local torrent streaming server for Bingo",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.105.1",
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.2",
+    "express": "^4.18.2",
+    "webtorrent": "^2.1.36"
+  }
+}

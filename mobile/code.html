@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bingo - Movie Details</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;family=Outfit:wght@100..900&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "surface-container-low": "#1c1b1b",
+                        "surface-variant": "#353534",
+                        "on-secondary-fixed-variant": "#584400",
+                        "on-secondary-container": "#5f4a00",
+                        "on-secondary": "#3d2f00",
+                        "on-primary-fixed-variant": "#930007",
+                        "tertiary-fixed": "#e2e2e2",
+                        "primary-container": "#e50914",
+                        "tertiary": "#c6c6c7",
+                        "on-primary": "#690003",
+                        "surface-container": "#201f1f",
+                        "primary-fixed": "#ffdad5",
+                        "surface-dim": "#131313",
+                        "secondary-fixed-dim": "#f0c110",
+                        "error": "#ffb4ab",
+                        "surface-bright": "#3a3939",
+                        "surface": "#131313",
+                        "on-surface": "#e5e2e1",
+                        "on-primary-container": "#fff7f6",
+                        "surface-container-high": "#2a2a2a",
+                        "inverse-primary": "#c0000c",
+                        "on-tertiary-fixed-variant": "#454747",
+                        "tertiary-fixed-dim": "#c6c6c7",
+                        "on-surface-variant": "#e9bcb6",
+                        "secondary": "#ffd65b",
+                        "on-error-container": "#ffdad6",
+                        "surface-tint": "#ffb4aa",
+                        "on-tertiary": "#2f3131",
+                        "on-primary-fixed": "#410001",
+                        "on-background": "#e5e2e1",
+                        "on-error": "#690005",
+                        "tertiary-container": "#717373",
+                        "on-secondary-fixed": "#241a00",
+                        "outline-variant": "#5e3f3b",
+                        "secondary-container": "#e7b900",
+                        "outline": "#af8782",
+                        "on-tertiary-fixed": "#1a1c1c",
+                        "error-container": "#93000a",
+                        "on-tertiary-container": "#f9f9f9",
+                        "inverse-surface": "#e5e2e1",
+                        "inverse-on-surface": "#313030",
+                        "surface-container-highest": "#353534",
+                        "background": "#131313",
+                        "surface-container-lowest": "#0e0e0e",
+                        "primary-fixed-dim": "#ffb4aa",
+                        "primary": "#ffb4aa",
+                        "secondary-fixed": "#ffe08b"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "fontFamily": {
+                        "headline": ["Outfit", "Inter", "sans-serif"],
+                        "body": ["Inter", "sans-serif"],
+                        "label": ["Inter", "sans-serif"]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            background-color: #131313;
+            color: #e5e2e1;
+            font-family: 'Inter', sans-serif;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-surface-dim selection:bg-primary-container selection:text-white">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full z-50 bg-zinc-950/80 dark:bg-zinc-950/80 backdrop-blur-md flex justify-between items-center px-6 h-16 w-full">
+<div class="flex items-center gap-4">
+<button class="material-symbols-outlined text-on-surface active:scale-95 transition-transform" data-icon="arrow_back">arrow_back</button>
+<div style="width: 32px; height: 32px; border-radius: 50%; background: #e50914; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 2px 12px rgba(229, 9, 20, 0.4);">
+    <span style="color: #fff; font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 16px; line-height: 1;">B</span>
+</div>
+<span class="text-2xl font-black tracking-tighter text-white font-['Outfit']">Bingo</span>
+</div>
+<div class="flex items-center gap-4">
+<span class="material-symbols-outlined text-zinc-400 hover:text-red-500 transition-colors cursor-pointer" data-icon="notifications">notifications</span>
+<div class="w-8 h-8 rounded-full overflow-hidden border border-white/10">
+<img alt="User Profile" data-alt="Close-up portrait of a professional man with clean lighting and neutral background for user profile avatar" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBVZi93Hq_gcbo1TeiaQ5oUUMzZcXt6MYYxLYrdBhPBHMh9BDWu2MjVV-eTXv560qpPxkFp8VcGy77lRZR4VS0TVsokHFwgnrzXWPb3yM0HRnExNQgav4fFI_8FxCvxxq68dh7v7ecnhC0EQXiNcWvQkPIfKDgo4ePZMRA32UNgFdaakeKe8iiulUZYquLNlvmpNSfQxwBV-Ug5jHT55J-XwkWOW6QwfdorWlkGAnuOgnpe6nTEi8uOKeONRiJGVg27TN2V_qtA8v0"/>
+</div>
+</div>
+</header>
+<main class="pb-32">
+<!-- Hero Section -->
+<section class="relative w-full h-[618px] md:h-[751px] overflow-hidden">
+<div class="absolute inset-0 bg-gradient-to-t from-surface-dim via-surface-dim/40 to-transparent z-10"></div>
+<div class="absolute inset-0 bg-gradient-to-r from-surface-dim/80 via-transparent to-transparent z-10"></div>
+<img alt="Movie Key Art" class="w-full h-full object-cover scale-105" data-alt="Cinematic wide shot of a dark neon-lit urban cityscape at night with dramatic shadows and atmospheric blue and red lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAGbf02lAAezJCeoZsRh4dlRGuWfbhB3PWsSYagiNkTQIFhJZgC0ZFx8FLhFqat5lMtrYphvccMG-xuP3Gj3PL81NH_WqWD3Mqbb3ybt5aIsiBmgrnPzFd9LGGPpfHawrdqEWKuj_xHAABLV4eOMINaAd7TK9QiQexS0U5xmU4eexrjR8o3o0dUyQTk0eKDNKUVK0rMfEYMy6mMS_q8jhgmrLba9CkI3euTvEAMP0Hh-FWUTtLQc0jSTb-UJLituwcJBfsE4AZel7o"/>
+<div class="absolute bottom-0 left-0 w-full p-6 md:p-12 z-20 flex flex-col md:flex-row md:items-end justify-between gap-8">
+<div class="max-w-3xl">
+<div class="flex items-center gap-3 mb-4">
+<span class="bg-secondary text-on-secondary px-2 py-0.5 text-[10px] font-black uppercase tracking-widest rounded-sm">IMDB 8.9</span>
+<span class="text-zinc-400 text-xs font-medium uppercase tracking-widest">2024</span>
+<span class="text-zinc-400 text-xs font-medium uppercase tracking-widest">2h 14m</span>
+<span class="border border-zinc-700 px-2 py-0.5 text-[10px] text-zinc-400 font-bold uppercase tracking-widest rounded-sm">4K HDR</span>
+</div>
+<h1 class="text-6xl md:text-8xl font-black font-headline tracking-tighter uppercase italic leading-none mb-6">
+                        NEON <br/> <span class="text-primary-container">ECHOES</span>
+</h1>
+<div class="flex flex-wrap gap-4">
+<button class="bg-primary-container hover:bg-red-700 text-white px-8 py-4 rounded-full flex items-center gap-2 transition-all active:scale-95 group">
+<span class="material-symbols-outlined fill-1" data-icon="play_arrow" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span class="font-bold uppercase tracking-widest text-sm">Play Movie</span>
+</button>
+<button class="bg-white/10 hover:bg-white/20 backdrop-blur-md text-white px-8 py-4 rounded-full flex items-center gap-2 transition-all active:scale-95">
+<span class="material-symbols-outlined" data-icon="download">download</span>
+<span class="font-bold uppercase tracking-widest text-sm">Download</span>
+</button>
+<button class="w-14 h-14 rounded-full border border-white/20 flex items-center justify-center hover:bg-white/10 transition-colors">
+<span class="material-symbols-outlined" data-icon="add">add</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Content Grid -->
+<div class="px-6 md:px-12 mt-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
+<!-- Left Column: Synopsis & Cast -->
+<div class="lg:col-span-8 space-y-12">
+<section>
+<h3 class="text-xs font-black text-primary-container uppercase tracking-[0.3em] mb-4">Synopsis</h3>
+<p class="text-lg md:text-xl text-zinc-300 font-light leading-relaxed max-w-4xl">
+                        In a decaying metropolis where memories can be traded like currency, a disillusioned "Echo Hunter" discovers a fragmented data stream that suggests the city's architect never actually died. As he plunges deeper into the digital underworld, the line between his own past and the synthetic projections of the city begins to blur into a terrifying reality.
+                    </p>
+</section>
+<section>
+<h3 class="text-xs font-black text-primary-container uppercase tracking-[0.3em] mb-6">Cast &amp; Crew</h3>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-6">
+<div class="group cursor-pointer">
+<div class="aspect-square overflow-hidden rounded-xl mb-3">
+<img alt="Actor" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Professional studio headshot of a middle-aged actor with intense expression and dramatic cinematic lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXQAcAVfzQkxqaFjCtDDkpm4ChmHLvvmVYxmZ7U4eJY8PF77c1LQRu4Hjo8L-a-iDqTr25Mg7rz1bHgC6C7lJc-SV45R-osmax4UEaPRQabie9gfBmIkvULHQCl2yrW1u9p95--mnO4K46BIqkzkHSX3ZtllVLKL6mRuTlJFxyMqyqaLwcr2s8Sa5UsfqWq4pJGp0S5bIB3O9QJ6P4um0JBZ2hr8Dgt_b3NnxwJp7KLua_R9P2RjxURACk4yCMvdQF1CKskTy1BBw"/>
+</div>
+<p class="text-sm font-bold text-on-surface">Elias Thorne</p>
+<p class="text-xs text-zinc-500 uppercase tracking-wider">Kaelen Vox</p>
+</div>
+<div class="group cursor-pointer">
+<div class="aspect-square overflow-hidden rounded-xl mb-3">
+<img alt="Actress" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Close-up portrait of a woman with sharp features and futuristic fashion in soft ambient lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDYljW-6CcMSDInhh9KfQWbxF44YQaomgV2FqjqfBvOtwMlStbLSHaRiW0F3s_y-1cMOj1ij8qjIJPMhadbvqRADDrfSvO4mr_2kEnxTnSAj1J6ukflHWfkaS7BC2V0bxnjmO0uEp9NuluPjMHBDbQtAh_q1TekfRWVT1yXbG7EG8nD22Su74Wq2VYBlLQfUdIw17khioIRhuQMYDaQvETJNkobhVTMASjwgUi8kVx8TY7NnqKwfCUIznaUsyI_vpRpFk9l-XMmVA8"/>
+</div>
+<p class="text-sm font-bold text-on-surface">Sarah Chen</p>
+<p class="text-xs text-zinc-500 uppercase tracking-wider">Iris Mel</p>
+</div>
+<div class="group cursor-pointer">
+<div class="aspect-square overflow-hidden rounded-xl mb-3">
+<img alt="Actor" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="A man with a contemplative look in a dark suit against a charcoal grey background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAe2OzOUNiB6GXROqDRKJruAiGzwXs_y5aM88RmaJQ1ttJ9hRYxaHk0nwU2ATld3n0pdDX8cWTdg7dgRJfG3PN5eSa2F8TiOjhTt1wIetASe3qgwabkEJISCMEfx4uR8X3MNfKqrjpkuZ1aJSWHGRm7l3NNXdzGfCck2oWD6AENG4CbfRL6eHg9_B3wmgz6IejzGiUv4N57o-vtHfmjPRpVQL9YQi1Xd4QlpB_UwjVWl90dqMkKp4dH6ZET-lUAI0QvAvMxpA_bzyc"/>
+</div>
+<p class="text-sm font-bold text-on-surface">Markus Vance</p>
+<p class="text-xs text-zinc-500 uppercase tracking-wider">The Architect</p>
+</div>
+<div class="group cursor-pointer">
+<div class="aspect-square overflow-hidden rounded-xl mb-3">
+<img alt="Director" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="A woman with stylish glasses and creative attire in a professional minimal studio setting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHxknd-K-ZpEVV_PGFrNmfVF0H085tTinf89GlQ1p4Yc5ShilVgjfhEQdK1J6CcaLVleJ6L08ysvGeB9K22y1yAHhGGN3hQz54nOVI4XGV_mYJJVFqYc8-WJBVAfTrgcQJg5WflLcq4VoSojcftnkna7vbe-sk_EczxV_ikH5VY5eZ-h3qEfFa6NCOEDw4FS_fT3bqQYuP7aKup7nJJsMldbhf8Y3GE3o3v3y4OtY1K3bv0LK1qkGycEitwPVWZsAOW59bzzgFOcs"/>
+</div>
+<p class="text-sm font-bold text-on-surface">Lena Headey</p>
+<p class="text-xs text-zinc-500 uppercase tracking-wider">Director</p>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column: Metadata Bento -->
+<div class="lg:col-span-4">
+<div class="bg-surface-container rounded-3xl p-8 space-y-8 sticky top-24">
+<div>
+<h4 class="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Rating</h4>
+<div class="flex items-center gap-1 text-secondary">
+<span class="material-symbols-outlined fill-1" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined fill-1" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined fill-1" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined fill-1" data-icon="star" style="font-variation-settings: 'FILL' 1;">star</span>
+<span class="material-symbols-outlined" data-icon="star_half">star_half</span>
+<span class="ml-2 text-on-surface font-bold">4.5/5</span>
+</div>
+</div>
+<div>
+<h4 class="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Genres</h4>
+<div class="flex flex-wrap gap-2">
+<span class="bg-surface-container-high px-3 py-1 rounded-full text-xs font-medium text-on-surface">Sci-Fi</span>
+<span class="bg-surface-container-high px-3 py-1 rounded-full text-xs font-medium text-on-surface">Thriller</span>
+<span class="bg-surface-container-high px-3 py-1 rounded-full text-xs font-medium text-on-surface">Mystery</span>
+</div>
+</div>
+<div>
+<h4 class="text-[10px] font-black text-zinc-500 uppercase tracking-widest mb-2">Audio &amp; Subtitles</h4>
+<p class="text-sm text-zinc-300">English (Original), Spanish, French, Japanese</p>
+<p class="text-xs text-zinc-500 mt-1">Subtitles: 32 Languages available</p>
+</div>
+<div class="pt-4 border-t border-white/5">
+<button class="w-full py-4 border border-outline-variant hover:bg-white/5 rounded-xl text-sm font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" data-icon="share">share</span>
+                            Share with friends
+                        </button>
+</div>
+</div>
+</div>
+</div>
+<!-- More Like This -->
+<section class="mt-20 pl-6 md:pl-12">
+<h3 class="text-xs font-black text-primary-container uppercase tracking-[0.3em] mb-8">More Like This</h3>
+<div class="flex overflow-x-auto gap-6 hide-scrollbar pb-8 pr-6 md:pr-12">
+<!-- Movie Card 1 -->
+<div class="flex-none w-48 md:w-64 group cursor-pointer">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 shadow-2xl">
+<img alt="Similar Movie" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" data-alt="Cinematic movie poster visual of a futuristic astronaut looking at a distant glowing planet with high contrast stars" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCHMHD_5N64BuSo6X-ZcA9_I60WoXWekQXFCcDwcGZOPk54T2wlTYzdg-VW7YvJg1e5malUIfG0_BGFqbjhjFrjNPywNoIuF0C9mqa95hOXPW-O3u2Q7f1QCseyE2jYY9SBsi-lR7BkF0MVOxlZzdIMyiI_fobGTHt7We_EC5Gx6LEh1rvo0TOJ2Kdv2gY3_CPmC7wMYC-mg0VwJMvWJzjGQ5uQ0CHd7Eb96lz3AoqFmTnyHkysbRuxeWFbHAOlmceHHa-7tQsr2FA"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+<span class="bg-primary-container text-white p-2 rounded-full material-symbols-outlined" data-icon="play_arrow">play_arrow</span>
+</div>
+</div>
+<h4 class="text-sm font-bold uppercase tracking-tight group-hover:text-primary-container transition-colors">Void Walker</h4>
+<p class="text-xs text-zinc-500">2023 • Sci-Fi</p>
+</div>
+<!-- Movie Card 2 -->
+<div class="flex-none w-48 md:w-64 group cursor-pointer">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 shadow-2xl">
+<img alt="Similar Movie" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" data-alt="Moody black and white cinematic shot of a rainy street in a noir detective style with a lone figure in a trench coat" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFZSRgkMVtgaHrAPOAlBCsNavl8kWeuziJ7LeuC_SRXGhV6wMI6XOgNMDQCBEEZU2GRNdnNDmxI8PO0haXgSigSxL8eNfWo6j1rtDKgro_fbYBLbI12f9_5Dav4MKoGAPfcEkkrSBHlWsuHg8lBo26dKGXiJ8Vv4Zm8T0yjeCF9SUerVGNQSMgYYinPIJsjSQsN_28He80VXAgabMTn5lgSxoC_lwJMeiSnI3ATDYLsA9dK7C3hxm8pqO4joVZ0S7aAnnxICfowJw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+<span class="bg-primary-container text-white p-2 rounded-full material-symbols-outlined" data-icon="play_arrow">play_arrow</span>
+</div>
+</div>
+<h4 class="text-sm font-bold uppercase tracking-tight group-hover:text-primary-container transition-colors">Silent Rain</h4>
+<p class="text-xs text-zinc-500">2022 • Noir</p>
+</div>
+<!-- Movie Card 3 -->
+<div class="flex-none w-48 md:w-64 group cursor-pointer">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 shadow-2xl">
+<img alt="Similar Movie" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" data-alt="Cinematic shot of a glowing digital brain interface with intricate neural networks and electric blue lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUDuWLpRMWEkris90mtb1RbhoAIoGu-8l7_cFbadCgaEtnRvLUHZLqybV_sQ_4ayANMtwz-4DEfPamrZ0IM6jjzf12UtfaJfxN7n6zPEU5j86pp0EbduRRIBqsbveBpi1kT6R1XQ_KPKfwyye6PUXtpbdy6n2ewcUOVeOdWF5LgVsFYiyCFGmhlnJ5_kc6jX1MnJED1NJc58WjJ8VjGhdmISGT72I5mbIFUtKuMls5amLIzdvWtOy_CUPJz1NbDORMFH8tQx6D4Uw"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+<span class="bg-primary-container text-white p-2 rounded-full material-symbols-outlined" data-icon="play_arrow">play_arrow</span>
+</div>
+</div>
+<h4 class="text-sm font-bold uppercase tracking-tight group-hover:text-primary-container transition-colors">Neural Net</h4>
+<p class="text-xs text-zinc-500">2024 • Tech Thriller</p>
+</div>
+<!-- Movie Card 4 -->
+<div class="flex-none w-48 md:w-64 group cursor-pointer">
+<div class="relative aspect-[2/3] rounded-2xl overflow-hidden mb-4 shadow-2xl">
+<img alt="Similar Movie" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" data-alt="Dramatic mountain landscape under a blood red moon with dark fantasy atmospheric lighting and fog" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDoz94AGWjJlco-Snp2i_wYqgA92QHiUGggknyMokKwhXy3oKe0bHgrEVXYLH3QlLEV5Y6hX-7hFBJPXxag9ci4uRZRkzGL7I0IkaGxNZxE5PjouxJ5iferBeId8w8LNuwNiQU-fkQI2nRPWULExXCS6KZ6Pj9RWqW-RHNod7KKY5kifqDvf1G9EFcZ_UnPS0gfn0PwdpBhctaAYfn_FaNR7vGBo7dtNz6s8GLGNgi7c6Zfnwu25kS18jbqmdptBly1mLUD9JuPTOc"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+<span class="bg-primary-container text-white p-2 rounded-full material-symbols-outlined" data-icon="play_arrow">play_arrow</span>
+</div>
+</div>
+<h4 class="text-sm font-bold uppercase tracking-tight group-hover:text-primary-container transition-colors">Red Moon Rising</h4>
+<p class="text-xs text-zinc-500">2021 • Fantasy</p>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full flex justify-around items-center h-20 pb-4 px-4 bg-zinc-950/90 dark:bg-zinc-950/90 backdrop-blur-xl border-t border-white/5 shadow-[0_-10px_20px_rgba(0,0,0,0.5)] z-50">
+<a class="flex flex-col items-center justify-center text-red-600 scale-110 transition-all active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined fill-1" data-icon="home" style="font-variation-settings: 'FILL' 1;">home</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-widest mt-1">Home</span>
+</a>
+<a class="flex flex-col items-center justify-center text-zinc-500 opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-widest mt-1">Search</span>
+</a>
+<a class="flex flex-col items-center justify-center text-zinc-500 opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="video_library">video_library</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-widest mt-1">Library</span>
+</a>
+<a class="flex flex-col items-center justify-center text-zinc-500 opacity-60 hover:opacity-100 transition-opacity active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="download">download</span>
+<span class="font-['Inter'] text-[10px] font-medium uppercase tracking-widest mt-1">Downloads</span>
+</a>
+</nav>
+</body></html>
