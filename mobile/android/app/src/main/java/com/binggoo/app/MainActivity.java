@@ -125,8 +125,8 @@ public class MainActivity extends BridgeActivity {
         
         // Initialize StartApp SDK
         com.startapp.sdk.adsbase.StartAppSDK.init(this, "205616272", true);
-        // Enable test ads so rewarded video loads in debug/test builds
-        com.startapp.sdk.adsbase.StartAppSDK.setTestAdsEnabled(true);
+        // Disable test ads for production ads
+        com.startapp.sdk.adsbase.StartAppSDK.setTestAdsEnabled(false);
         
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
