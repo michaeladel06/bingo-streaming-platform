@@ -9,8 +9,8 @@ export class VidSrcApi {
     static async getStream(imdbId, type, season = 1, episode = 1) {
         // Stream Extraction Layer
         const baseUrl = type === 'Series' 
-            ? `https://vidsrc.me/embed/tv?imdb=${imdbId}&season=${season}&episode=${episode}`
-            : `https://vidsrc.me/embed/movie?imdb=${imdbId}`;
+            ? `https://vidsrc-embed.ru/embed/tv?imdb=${imdbId}&season=${season}&episode=${episode}`
+            : `https://vidsrc-embed.ru/embed/movie?imdb=${imdbId}`;
             
         console.log('[VidSrcApi] Fetching stream logic for:', baseUrl);
         

@@ -281,7 +281,7 @@ export default function Home() {
 
    const launchPlayer = async (item, server = 'vidlink') => {
       const cleanId = item.id?.replace(/^[a-zA-Z]+/, '') || item.tmdb_id;
-      const baseUrl = server === 'vidsrc' ? 'https://vidsrc.me/embed' : 'https://vidlink.pro';
+      const baseUrl = server === 'vidsrc' ? 'https://vidsrc-embed.ru/embed' : 'https://vidlink.pro';
 
       let embedUrl = item.type === 'Series'
          ? `${baseUrl}/tv/${cleanId}/${item.season || 1}/${item.episode || 1}?autoplay=true&key=bingo2024`

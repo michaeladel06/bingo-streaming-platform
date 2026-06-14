@@ -95,7 +95,9 @@ serve(async (req: Request) => {
             priority: 'high',
             notification: {
               sound: 'default',
-              click_action: 'TOP_STORY_ACTIVITY'
+              channel_id: 'messages',
+              icon: 'ic_stat_notify',
+              color: '#e50914'
             }
           },
           apns: {
@@ -108,6 +110,7 @@ serve(async (req: Request) => {
           },
           data: {
             sender_id: String(record.sender_id),
+            senderId: String(record.sender_id),
             type: String(table)
           }
         }

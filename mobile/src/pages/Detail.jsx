@@ -19,6 +19,7 @@ import { watchHistory } from '../utils/watchHistory';
 import { showInterstitialAd, VIDEO_AD_URL } from '../utils/admob';
 
 
+
 const OS_API_KEY = 'uLAesniNzOVJdydKxXURsh63wqiOaoH1';
 const VTT_PROXY = 'https://ljmqbsmpfmzzhrilctgv.supabase.co/functions/v1/get-subtitles/';
 
@@ -368,6 +369,7 @@ export default function Detail() {
     const [isExpanded, setIsExpanded] = useState(false);
     const [showSendModal, setShowSendModal] = useState(false);
     const [showSeriesPicker, setShowSeriesPicker] = useState(false);
+    const [pickerMode, setPickerMode] = useState('play'); // 'play' | 'download'
     const [seriesEpisodes, setSeriesEpisodes] = useState([]);
     const [pickerSeason, setPickerSeason] = useState(1);
     const [pickerEpisode, setPickerEpisode] = useState(1);
@@ -384,12 +386,12 @@ export default function Detail() {
     const [serverPickerData, setServerPickerData] = useState({ s: 1, e: 1 });
     const subtitleCacheRef = useRef([]); // Stores array of {fileId, label}
     const [currentUser, setCurrentUser] = useState(null);
-    const [isPremium, setIsPremium] = useState(false);
-    const [showAdPopup, setShowAdPopup] = useState(false);
+    const [isPremium, setIsPremium] = useState(() => {
+        try { return localStorage.getItem('bingo_is_premium') === 'true'; }
+        catch { return false; }
+    });
+
     const [showPremiumDownloadPopup, setShowPremiumDownloadPopup] = useState(false);
-    const [pendingPlayParams, setPendingPlayParams] = useState(null);
-    const [adPlayingSimulated, setAdPlayingSimulated] = useState(false);
-    const [adCountdown, setAdCountdown] = useState(5);
     const activeDownloads = useDownloadStore(state => state.activeDownloads);
 
     const startGlobalDownload = useDownloadStore(state => state.startDownload);
@@ -435,6 +437,7 @@ export default function Detail() {
             return;
         }
         if (data.type === 'Series' || data.type === 'tv') {
+            setPickerMode('download');
             setShowSeriesPicker(true);
             return;
         }
@@ -498,7 +501,9 @@ export default function Detail() {
             if (data?.user) {
                 setCurrentUser(data.user);
                 supabase.from('profiles').select('is_premium').eq('id', data.user.id).single().then(({ data: profile }) => {
-                    setIsPremium(profile?.is_premium || false);
+                    const premium = profile?.is_premium || false;
+                    setIsPremium(premium);
+                    try { localStorage.setItem('bingo_is_premium', String(premium)); } catch (e) {}
                 });
             }
         });
@@ -821,6 +826,7 @@ export default function Detail() {
     const handlePlay = async () => {
         if (!data) return;
         if (data.type === 'Series') {
+            setPickerMode('play');
             setShowSeriesPicker(true);
             return;
         }
@@ -853,26 +859,10 @@ export default function Detail() {
         if (!data) return;
 
         if (!isPremium) {
-            setPendingPlayParams({ s, e, server });
-            setShowAdPopup(true);
-            return;
+            showInterstitialAd();
         }
 
         await proceedWithPlayback(s, e, server);
-    };
-
-    const handleAdModalWatch = () => {
-        if (!pendingPlayParams) return;
-        setAdPlayingSimulated(true);
-
-        showInterstitialAd((success) => {
-            setAdPlayingSimulated(false);
-            setShowAdPopup(false);
-            if (pendingPlayParams) {
-                proceedWithPlayback(pendingPlayParams.s, pendingPlayParams.e, pendingPlayParams.server);
-                setPendingPlayParams(null);
-            }
-        });
     };
 
     const proceedWithPlayback = async (s = 1, e = 1, server = 'vidlink') => {
@@ -887,7 +877,7 @@ export default function Detail() {
         const actualId = data.tmdb_id;
         let embedUrl;
         if (server === 'vidsrc') {
-            const baseUrl = 'https://vidsrc.me/embed';
+            const baseUrl = 'https://vidsrc-embed.ru/embed';
             embedUrl = isSeries ? `${baseUrl}/tv/${actualId}/${s}/${e}?autoplay=true` : `${baseUrl}/movie/${actualId}?autoplay=true`;
         } else if (server === 'vidnest') {
             embedUrl = isSeries
@@ -1225,7 +1215,9 @@ export default function Detail() {
 
                         <div style={{ padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
                             <div>
-                                <h3 className="modal-title" style={{ textAlign: 'left', fontSize: '22px', marginBottom: '4px' }}>Choose Episode</h3>
+                                <h3 className="modal-title" style={{ textAlign: 'left', fontSize: '22px', marginBottom: '4px' }}>
+                                    {pickerMode === 'download' ? 'Download Episode' : 'Choose Episode'}
+                                </h3>
                                 <p style={{ color: '#71717a', fontSize: '13px', margin: 0 }}>Season {pickerSeason} • {seriesEpisodes.filter(e => e.season === pickerSeason).length} Episodes</p>
                             </div>
                             <button
@@ -1269,8 +1261,12 @@ export default function Detail() {
                                         const s = pickerSeason;
                                         const e = ep.number;
                                         setShowSeriesPicker(false);
-                                        setServerPickerData({ s, e });
-                                        setShowServerPicker(true);
+                                        if (pickerMode === 'download') {
+                                            handleDownloadEpisode(s, e);
+                                        } else {
+                                            setServerPickerData({ s, e });
+                                            setShowServerPicker(true);
+                                        }
                                     }}
                                     style={{
                                         display: 'flex',
@@ -1288,7 +1284,11 @@ export default function Detail() {
                                         <img src={ep.image?.medium || data.image} alt={ep.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.2)' }}>
                                             <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'rgba(255,255,255,0.2)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255,255,255,0.3)' }}>
-                                                <Play size={14} fill="white" style={{ marginLeft: '2px' }} />
+                                                {pickerMode === 'download' ? (
+                                                    <Download size={14} color="white" />
+                                                ) : (
+                                                    <Play size={14} fill="white" style={{ marginLeft: '2px' }} />
+                                                )}
                                             </div>
                                         </div>
                                     </div>
@@ -1296,14 +1296,15 @@ export default function Detail() {
                                         <h4 style={{ color: '#fff', fontSize: '15px', fontWeight: 700, margin: '0 0 4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ep.number}. {ep.name}</h4>
                                         <p style={{ color: '#71717a', fontSize: '12px', margin: 0 }}>{ep.runtime || '45'}m • Episode {ep.number}</p>
                                     </div>
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            setShowSeriesPicker(false);
-                                            handleDownloadEpisode(pickerSeason, ep.number);
-                                        }}
-                                        style={{
-                                            background: 'rgba(255,255,255,0.05)',
+                                    {pickerMode !== 'download' && (
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setShowSeriesPicker(false);
+                                                handleDownloadEpisode(pickerSeason, ep.number);
+                                            }}
+                                            style={{
+                                                background: 'rgba(255,255,255,0.05)',
                                                 border: 'none',
                                                 borderRadius: '12px',
                                                 width: '40px',
@@ -1317,6 +1318,7 @@ export default function Detail() {
                                         >
                                             <Download size={18} />
                                         </button>
+                                    )}
                                 </div>
                             ))}
                             <div style={{ paddingBottom: '40px' }}></div>
@@ -1618,92 +1620,8 @@ export default function Detail() {
                 </div>,
                 document.getElementById('mobile-frame') || document.body
             )}
-            {showAdPopup && createPortal(
-                <div className="modal-overlay" style={{
-                    background: 'rgba(0,0,0,0.85)',
-                    zIndex: 1000000,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '24px'
-                }}>
-                    <div className="modal-content animate-modal" style={{
-                        width: '100%',
-                        maxWidth: '400px',
-                        background: 'linear-gradient(135deg, #1f1f2e, #0f0f15)',
-                        borderRadius: '24px',
-                        padding: '28px',
-                        border: '1px solid rgba(255,215,0,0.15)',
-                        textAlign: 'center',
-                        boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
-                    }}>
-                        {adPlayingSimulated ? (
-                            <div style={{ padding: '20px 0' }}>
-                                <div style={{
-                                    width: '64px', height: '64px', borderRadius: '50%',
-                                    background: 'rgba(229,9,20,0.15)',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    margin: '0 auto 20px',
-                                    animation: 'pulse 1.5s infinite'
-                                }}>
-                                    <Zap size={28} color="#e50914" fill="#e50914" />
-                                </div>
-                                <h3 style={{ fontSize: '20px', color: '#fff', fontWeight: 800, marginBottom: '8px' }}>Loading Ad...</h3>
-                                <p style={{ color: '#71717a', fontSize: '14px' }}>Please wait while the ad loads</p>
-                            </div>
-                        ) : (
-                            <>
-                                <div style={{
-                                    width: '64px', height: '64px', borderRadius: '20px',
-                                    background: 'linear-gradient(135deg, #e50914, #ff5555)',
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                    margin: '0 auto 20px',
-                                    boxShadow: '0 8px 16px rgba(229,9,20,0.2)'
-                                }}>
-                                    <Zap size={28} color="white" fill="white" />
-                                </div>
-                                <h3 style={{ fontSize: '22px', marginBottom: '8px', color: '#fff', fontWeight: 800 }}>Support Bingo Free!</h3>
-                                <p style={{ color: '#aaa', fontSize: '14px', marginBottom: '24px', lineHeight: '1.5' }}>
-                                    Watch a quick sponsor video to instantly unlock <strong style={{ color: '#fff' }}>{data?.title}</strong>, or go premium to enjoy ad-free viewing.
-                                </p>
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                                    <button
-                                        onClick={handleAdModalWatch}
-                                        style={{
-                                            padding: '16px', borderRadius: '16px',
-                                            background: 'linear-gradient(135deg, #e50914, #b00710)',
-                                            color: 'white', border: 'none', fontWeight: 800,
-                                            fontSize: '15px', cursor: 'pointer',
-                                            boxShadow: '0 8px 16px rgba(229,9,20,0.3)'
-                                        }}
-                                    >
-                                        Watch Sponsor Ad
-                                    </button>
-                                    <button
-                                        onClick={() => { setShowAdPopup(false); navigate('/profile'); }}
-                                        style={{
-                                            padding: '16px', borderRadius: '16px',
-                                            background: 'rgba(255,215,0,0.1)',
-                                            color: '#ffd700',
-                                            border: '1px solid rgba(255,215,0,0.3)',
-                                            fontWeight: 800, fontSize: '15px', cursor: 'pointer'
-                                        }}
-                                    >
-                                        ⭐ Go Premium (Ad-Free)
-                                    </button>
-                                    <button
-                                        onClick={() => { setShowAdPopup(false); setPendingPlayParams(null); }}
-                                        style={{ background: 'transparent', color: '#71717a', border: 'none', fontSize: '13px', fontWeight: 600, marginTop: '8px', cursor: 'pointer' }}
-                                    >
-                                        Cancel
-                                    </button>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </div>,
-                document.getElementById('mobile-frame') || document.body
-            )}
+
+
 
             {showPremiumDownloadPopup && createPortal(
                 <div className="modal-overlay" style={{ background: 'rgba(0,0,0,0.85)', zIndex: 1000000, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'absolute', inset: 0, padding: '24px', backdropFilter: 'blur(10px)' }}>

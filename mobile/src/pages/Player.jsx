@@ -11,6 +11,7 @@ import { watchHistory } from '../utils/watchHistory';
 import { showInterstitialAd, VIDEO_AD_URL } from '../utils/admob';
 
 
+
 // The streaming server runs on port 3001
 const isNative = window.location.protocol === 'capacitor:';
 const SERVER = isNative ? 'http://localhost:3001' : 'http://192.168.1.6:3001';
@@ -27,12 +28,11 @@ export default function Player() {
 
   const torrent = state?.torrent; // { hash, quality, title }
 
-  const [isPremium, setIsPremium] = useState(true); // default to true to avoid flashing
+  const [isPremium, setIsPremium] = useState(() => {
+    try { return localStorage.getItem('bingo_is_premium') === 'true'; }
+    catch { return true; } // default to true to avoid flashing
+  });
   const [checkingPremium, setCheckingPremium] = useState(true);
-  const [showAdPopup, setShowAdPopup] = useState(false);
-  const [adPlayingSimulated, setAdPlayingSimulated] = useState(false);
-  const [adCountdown, setAdCountdown] = useState(5);
-  const [adCompleted, setAdCompleted] = useState(false);
 
   useEffect(() => {
     const checkPremium = async () => {
@@ -46,8 +46,9 @@ export default function Player() {
             .single();
           const premium = profile?.is_premium || false;
           setIsPremium(premium);
+          try { localStorage.setItem('bingo_is_premium', String(premium)); } catch (e) {}
           if (!premium) {
-            setShowAdPopup(true);
+            showInterstitialAd();
           }
         }
       } catch (err) {
@@ -58,14 +59,6 @@ export default function Player() {
     };
     checkPremium();
   }, []);
-
-  const handleAdModalWatch = () => {
-    showInterstitialAd((success) => {
-      setShowAdPopup(false);
-      setAdCompleted(true);
-    });
-  };
-
 
   const handleBack = async () => {
     try {
@@ -93,7 +86,6 @@ export default function Player() {
 
   useEffect(() => {
     if (checkingPremium) return;
-    if (!isPremium && !adCompleted) return; // Wait until ad is finished
 
     if (!torrent?.hash) {
       setErrorMsg('No torrent hash provided.');
@@ -156,6 +148,11 @@ export default function Player() {
     return () => {
       clearInterval(statsInterval.current);
       backListener.then(listener => listener.remove());
+      try {
+        ScreenOrientation.lock({ orientation: 'portrait' }).catch(() => {});
+      } catch (e) {
+        console.warn('Failed to lock orientation to portrait on unmount:', e);
+      }
       // Tell server to clean up this torrent
       if (torrent?.hash) {
         fetch(`${SERVER}/torrent/${torrent.hash}`, { method: 'DELETE' }).catch(() => {});
@@ -164,7 +161,7 @@ export default function Player() {
         videoRef.current.src = '';
       }
     };
-  }, [checkingPremium, isPremium, adCompleted]);
+  }, [checkingPremium, isPremium, torrent]);
 
   // AUTOMATIC WATCH TIME TRACKER
   const secondsWatchedRef = useRef(0);
@@ -407,106 +404,9 @@ export default function Player() {
         @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
 
-      {showAdPopup && createPortal(
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0,0,0,0.85)',
-          zIndex: 1000000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '24px'
-        }}>
-          <div style={{
-            width: '100%',
-            maxWidth: '400px',
-            background: 'linear-gradient(135deg, #1f1f2e, #0f0f15)',
-            borderRadius: '24px',
-            padding: '28px',
-            border: '1px solid rgba(255,215,0,0.15)',
-            textAlign: 'center',
-            boxShadow: '0 20px 40px rgba(0,0,0,0.5), 0 0 30px rgba(229,9,20,0.1)',
-            fontFamily: 'Inter, sans-serif'
-          }}>
-            <>
-              <div style={{
-                width: '64px',
-                height: '64px',
-                borderRadius: '20px',
-                background: 'linear-gradient(135deg, #e50914, #ff5555)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 20px',
-                boxShadow: '0 8px 16px rgba(229, 9, 20, 0.2)'
-              }}>
-                <Zap size={28} color="white" fill="white" />
-              </div>
-              <h3 style={{ fontSize: '22px', marginBottom: '8px', color: '#fff', fontWeight: 800, margin: '0 0 8px' }}>Support Bingo Free!</h3>
-              <p style={{ color: '#aaa', fontSize: '14px', marginBottom: '24px', lineHeight: '1.5', margin: '0 0 24px' }}>
-                Watch a quick sponsor video to instantly unlock torrent streaming, or go premium to enjoy ad-free viewing.
-              </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <button
-                  onClick={handleAdModalWatch}
-                  style={{
-                    padding: '16px',
-                    borderRadius: '16px',
-                    background: '#e50914',
-                    color: 'white',
-                    border: 'none',
-                    fontWeight: 800,
-                    fontSize: '15px',
-                    cursor: 'pointer',
-                    boxShadow: '0 8px 16px rgba(229, 9, 20, 0.3)',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  Watch Sponsor Ad
-                </button>
-                <button
-                  onClick={() => {
-                    setShowAdPopup(false);
-                    navigate('/profile');
-                  }}
-                  style={{
-                    padding: '16px',
-                    borderRadius: '16px',
-                    background: 'rgba(255, 215, 0, 0.1)',
-                    color: '#ffd700',
-                    border: '1px solid rgba(255, 215, 0, 0.3)',
-                    fontWeight: 800,
-                    fontSize: '15px',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s'
-                  }}
-                >
-                  ⭐ Go Premium (Ad-Free)
-                </button>
-                <button
-                  onClick={() => { setShowAdPopup(false); navigate(-1); }}
-                  style={{
-                    background: 'transparent',
-                    color: '#71717a',
-                    border: 'none',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    marginTop: '8px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            </>
-          </div>
-        </div>,
-        document.body
-      )}
+
+
+
     </div>
   );
 }

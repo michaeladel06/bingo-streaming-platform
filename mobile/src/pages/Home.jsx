@@ -107,14 +107,11 @@ export default function Home() {
    const [showControls, setShowControls] = useState(true);
    const [showServerPicker, setShowServerPicker] = useState(false);
    const [serverPickerData, setServerPickerData] = useState(null);
-   // Ad states
-   const [isPremium, setIsPremium] = useState(false);
-   const [showAdPopup, setShowAdPopup] = useState(false);
-   const [pendingPlayItem, setPendingPlayItem] = useState(null);
-   const [pendingPlayServer, setPendingPlayServer] = useState('vidlink');
-   const [adPlayingSimulated, setAdPlayingSimulated] = useState(false);
-   const [adCountdown, setAdCountdown] = useState(5);
-   const [isWatchlistAnimating, setIsWatchlistAnimating] = useState(false);
+    const [isWatchlistAnimating, setIsWatchlistAnimating] = useState(false);
+    const [isPremium, setIsPremium] = useState(() => {
+        try { return localStorage.getItem('bingo_is_premium') === 'true'; }
+        catch { return false; }
+     });
    const controlsTimerRef = useRef(null);
    const contentRef = useRef(null);
 
@@ -218,7 +215,9 @@ export default function Home() {
       supabase.auth.getUser().then(({ data }) => {
          if (data?.user) {
             supabase.from('profiles').select('is_premium').eq('id', data.user.id).single().then(({ data: profile }) => {
-               setIsPremium(profile?.is_premium || false);
+               const premium = profile?.is_premium || false;
+               setIsPremium(premium);
+               try { localStorage.setItem('bingo_is_premium', String(premium)); } catch (e) {}
             });
          }
       });
@@ -227,24 +226,9 @@ export default function Home() {
    // Ad interception for Continue Watching
    const handleContinueWatchingPlay = (item, server = 'vidlink') => {
       if (!isPremium) {
-         setPendingPlayItem(item);
-         setPendingPlayServer(server);
-         setShowAdPopup(true);
-         return;
+         showInterstitialAd();
       }
       launchPlayer(item, server);
-   };
-
-   const handleAdModalWatch = () => {
-      if (!pendingPlayItem) return;
-      
-      showInterstitialAd((success) => {
-         setShowAdPopup(false);
-         if (pendingPlayItem) {
-            launchPlayer(pendingPlayItem, pendingPlayServer);
-            setPendingPlayItem(null);
-         }
-      });
    };
 
    // ── Inline player for Continue Watching ──────────────────────────────────
@@ -262,7 +246,7 @@ export default function Home() {
    const launchPlayer = async (item, server = 'vidlink') => {
       const type = item.type === 'Series' ? 'tv' : 'movie';
       const cleanId = item.id?.replace(/^[a-zA-Z]+/, '') || item.tmdb_id;
-      const baseUrl = server === 'vidsrc' ? 'https://vidsrc.me/embed' : 'https://vidlink.pro';
+      const baseUrl = server === 'vidsrc' ? 'https://vidsrc-embed.ru/embed' : 'https://vidlink.pro';
 
       let embedUrl = item.type === 'Series'
          ? `${baseUrl}/tv/${cleanId}/${item.season || 1}/${item.episode || 1}?autoplay=true&key=bingo2024`
@@ -727,98 +711,6 @@ export default function Home() {
             document.getElementById('mobile-frame') || document.body
          )}
 
-         {showAdPopup && createPortal(
-            <div className="modal-overlay" style={{
-                background: 'rgba(0,0,0,0.85)',
-                zIndex: 1000000,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '24px'
-            }}>
-               <div className="modal-content animate-modal" style={{
-                  width: '100%',
-                  maxWidth: '400px',
-                  background: 'linear-gradient(135deg, #1f1f2e, #0f0f15)',
-                  borderRadius: '24px',
-                  padding: '28px',
-                  border: '1px solid rgba(255,215,0,0.15)',
-                  textAlign: 'center',
-                  boxShadow: '0 20px 40px rgba(0,0,0,0.5), 0 0 30px rgba(229,9,20,0.1)'
-               }}>
-                  <div style={{
-                     width: '64px',
-                     height: '64px',
-                     borderRadius: '20px',
-                     background: 'linear-gradient(135deg, #e50914, #ff5555)',
-                     display: 'flex',
-                     alignItems: 'center',
-                     justifyContent: 'center',
-                     margin: '0 auto 20px',
-                     boxShadow: '0 8px 16px rgba(229, 9, 20, 0.2)'
-                  }}>
-                     <Zap size={28} color="white" fill="white" />
-                  </div>
-                  <h3 className="modal-title" style={{ fontSize: '22px', marginBottom: '8px', color: '#fff', fontWeight: 800 }}>Support Bingo Free!</h3>
-                  <p style={{ color: '#aaa', fontSize: '14px', marginBottom: '24px', lineHeight: '1.5' }}>
-                     Watch a quick sponsor video to continue watching <strong>{pendingPlayItem?.title || 'this content'}</strong>, or go premium for ad-free viewing.
-                  </p>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                     <button
-                        onClick={handleAdModalWatch}
-                        style={{
-                           padding: '16px',
-                           borderRadius: '16px',
-                           background: '#e50914',
-                           color: '#fff',
-                           border: 'none',
-                           fontWeight: 800,
-                           fontSize: '15px',
-                           cursor: 'pointer',
-                           boxShadow: '0 8px 16px rgba(229, 9, 20, 0.3)',
-                           transition: 'all 0.2s'
-                        }}
-                     >
-                        Watch Sponsor Ad
-                     </button>
-                     <button
-                        onClick={() => {
-                           setShowAdPopup(false);
-                           navigate('/profile');
-                        }}
-                        style={{
-                           padding: '16px',
-                           borderRadius: '16px',
-                           background: 'rgba(255, 215, 0, 0.1)',
-                           color: '#ffd700',
-                           border: '1px solid rgba(255, 215, 0, 0.3)',
-                           fontWeight: 800,
-                           fontSize: '15px',
-                           cursor: 'pointer',
-                           transition: 'all 0.2s'
-                        }}
-                     >
-                        ⭐ Go Premium (Ad-Free)
-                     </button>
-                     <button
-                        onClick={() => { setShowAdPopup(false); setPendingPlayItem(null); }}
-                        style={{
-                           background: 'transparent',
-                           color: '#71717a',
-                           border: 'none',
-                           fontSize: '13px',
-                           fontWeight: 600,
-                           marginTop: '8px',
-                           cursor: 'pointer'
-                        }}
-                     >
-                        Cancel
-                     </button>
-                  </div>
-               </div>
-            </div>,
-            document.getElementById('mobile-frame') || document.body
-         )}
       </PullToRefresh>
    );
 }

@@ -613,7 +613,7 @@ export default function Detail() {
 
         const isSeries = urlType === 'tv' || urlType === 'series' || data.type === 'Series';
         const actualId = data.tmdb_id;
-        const baseUrl = server === 'vidsrc' ? 'https://vidsrc.me/embed' : 'https://vidlink.pro';
+        const baseUrl = server === 'vidsrc' ? 'https://vidsrc-embed.ru/embed' : 'https://vidlink.pro';
         let embedUrl = isSeries ? `${baseUrl}/tv/${actualId}/${s}/${e}?autoplay=true` : `${baseUrl}/movie/${actualId}?autoplay=true`;
 
         if (isFetchingSubs && subtitleCacheRef.current.length === 0) {

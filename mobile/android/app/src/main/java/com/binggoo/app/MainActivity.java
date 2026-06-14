@@ -114,20 +114,16 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // Register custom NativePlayer plugin BEFORE super.onCreate() 
         // because Capacitor bridge initializes during super.onCreate()
         registerPlugin(NativePlayerPlugin.class);
-        registerPlugin(StartIoAdPlugin.class);
-        
+        registerPlugin(BackgroundDownloadPlugin.class);
         super.onCreate(savedInstanceState);
-        
-        // Initialize StartApp SDK
-        com.startapp.sdk.adsbase.StartAppSDK.init(this, "205616272", true);
-        // Disable test ads for production ads
-        com.startapp.sdk.adsbase.StartAppSDK.setTestAdsEnabled(false);
-        
+
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
             lp.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;

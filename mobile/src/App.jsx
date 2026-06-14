@@ -10,6 +10,7 @@ import { Preferences } from '@capacitor/preferences';
 import { Browser } from '@capacitor/browser';
 import { AlertCircle, Download, X } from 'lucide-react';
 import { StatusBar, Style } from '@capacitor/status-bar';
+import { ScreenOrientation } from '@capacitor/screen-orientation';
 
 // Pages
 import Home from './pages/Home';
@@ -103,6 +104,17 @@ function App() {
   const profileChannelRef = useRef(null);
   const currentUserIdRef = useRef(null);
   const maintenanceChannelRef = useRef(null);
+
+  // ── Lock Screen Orientation to Portrait on App Mount ───────────────────────
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        ScreenOrientation.lock({ orientation: 'portrait' }).catch(() => {});
+      } catch (e) {
+        console.warn('Orientation lock portrait failed on startup', e);
+      }
+    }
+  }, []);
 
   // ── Status Bar Management ──────────────────────────────────────────────────
   // Normal pages: status bar visible (black bg, white icons), content pushed below it.
@@ -260,7 +272,7 @@ function App() {
         }
 
         // 2. Maintenance & Update Check
-        const currentVersion = "1.0.0"; // Current App Version
+        const currentVersion = "2.0.0"; // Current App Version
 
         const [configRes, updatesRes] = await Promise.all([
           supabase.from('system_config').select('value').eq('key', 'maintenance_mode').single(),
@@ -288,6 +300,10 @@ function App() {
         const { data: { session } } = await supabase.auth.getSession();
         setSession(session);
         if (session?.user) setupApp(session.user);
+
+        // 4. Sync with native background download service
+        const { useDownloadStore } = await import('./store/downloadStore')
+        await useDownloadStore.getState().syncWithBackgroundService()
       } catch (error) {
         console.error("Critical app init error:", error);
       } finally {
@@ -468,6 +484,17 @@ function App() {
         vibration: true
       });
 
+      // Create channel for push notifications as well (needed for Android FCM background)
+      await PushNotifications.createChannel({
+        id: 'messages',
+        name: 'New Messages',
+        description: 'Notifications for new chat messages',
+        importance: 5,
+        visibility: 1,
+        sound: 'beep.wav',
+        vibration: true
+      });
+
       // Get FCM Token and save to profile
       PushNotifications.addListener('registration', async (token) => {
         console.log('Registration success, token:', token.value);
@@ -487,8 +514,9 @@ function App() {
       // Handle notification action (tapping it)
       PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
         const data = action.notification.data;
-        if (data?.sender_id) {
-          navigate(`/chat/${data.sender_id}`);
+        const senderId = data?.sender_id || data?.senderId;
+        if (senderId) {
+          navigate(`/chat/${senderId}`);
         }
       });
 

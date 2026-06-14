@@ -92,12 +92,24 @@ serve(async (req) => {
           body: "Tap to view encrypted message"
         },
         data: {
-          senderId: message.sender_id
+          senderId: String(message.sender_id),
+          sender_id: String(message.sender_id)
         },
         android: {
+          priority: 'high',
           notification: {
-            icon: "ic_launcher_round",
-            color: "#e50914"
+            icon: "ic_stat_notify",
+            color: "#e50914",
+            sound: "default",
+            channel_id: "messages"
+          }
+        },
+        apns: {
+          payload: {
+            aps: {
+              'content-available': 1,
+              sound: 'default'
+            }
           }
         }
       }

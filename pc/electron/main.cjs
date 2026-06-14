@@ -130,7 +130,8 @@ function createWindow() {
         "embed.me", "hydrax", "filelions", "streamwish", "voe.sx", 
         "streamhub", "vidhub", "vidplay.site", "vidplay.online",
         "vidoza.net", "fembed.com", "vidsrc.to", "vidsrc.me", "vidsrc.xyz",
-        "vidsrc.net", "vidsrc.pm", "vidsrc.pro", "vidsrc.io", "vidsrc.cc"
+        "vidsrc.net", "vidsrc.pm", "vidsrc.pro", "vidsrc.io", "vidsrc.cc",
+        "vidsrc-embed.ru", "vidsrc-embed.su", "vidsrcme.su", "vsrc.su"
       ];
       
       // Specifically block any URL that looks like an ad-redirect inside the iframe

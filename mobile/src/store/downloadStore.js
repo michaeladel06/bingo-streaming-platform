@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { downloadFromStream, getDownloadQualities } from '../utils/streamDownload'
 import { downloadDatabase } from '../utils/downloadDatabase'
+import { backgroundDownload } from '../utils/backgroundDownload'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
 
@@ -11,6 +12,12 @@ function getNotificationId(stringId) {
     hash = stringId.charCodeAt(i) + ((hash << 5) - hash)
   }
   return Math.abs(hash % 1000000)
+}
+
+// Convert store state to the format used by background download
+function makeDownloadId(tmdbId, type, season, episode) {
+  const isTv = type === 'Series' || type === 'tv'
+  return isTv ? `${tmdbId}_S${season}E${episode}` : `${tmdbId}`
 }
 
 export const useDownloadStore = create((set, get) => ({
@@ -24,11 +31,48 @@ export const useDownloadStore = create((set, get) => ({
     return get().cancelledDownloads.has(id)
   },
 
+  /**
+   * Sync with native background download service on app startup.
+   * Checks if any downloads were running while the app was closed.
+   */
+  syncWithBackgroundService: async () => {
+    if (!backgroundDownload.enabled) return
+
+    try {
+      const activeBgDownloads = await backgroundDownload.getActiveDownloads()
+      if (activeBgDownloads.length > 0) {
+        console.log('[DownloadStore] Found active background downloads:', activeBgDownloads.length)
+
+        set(state => {
+          const newActive = { ...state.activeDownloads }
+          for (const dl of activeBgDownloads) {
+            if (!newActive[dl.downloadId]) {
+              newActive[dl.downloadId] = {
+                id: dl.downloadId,
+                title: dl.title || dl.downloadId,
+                progress: dl.progress || 0,
+                speed: dl.status || 'downloading',
+                status: dl.status === 'completed' ? 'completed' : 'downloading',
+                quality: 'Auto',
+                image: null,
+                _isNative: true,
+              }
+            }
+          }
+          return { activeDownloads: newActive }
+        })
+      }
+    } catch (e) {
+      console.warn('[DownloadStore] Failed to sync with background service:', e)
+    }
+  },
+
   startDownload: async (tmdbId, type, title, season, episode, variantUrl, metadataRecord = {}) => {
     const isTv = type === 'Series' || type === 'tv'
     const safeTitle = (title || 'Unknown').replace(/[/\\?%*:|"<>]/g, '')
-    const downloadId = isTv ? `${tmdbId}_S${season}E${episode}` : `${tmdbId}`
+    const downloadId = makeDownloadId(tmdbId, type, season, episode)
     const displayTitle = isTv ? `${title} S${season}E${episode}` : title
+    const displayName = isTv ? `${safeTitle} S${season}E${episode}` : safeTitle
 
     // Don't start duplicate downloads
     if (get().activeDownloads[downloadId]) {
@@ -51,61 +95,16 @@ export const useDownloadStore = create((set, get) => ({
             speed: 'Preparing...',
             status: 'downloading',
             quality: metadataRecord.quality || 'Auto',
-            image: metadataRecord.image || null
+            image: metadataRecord.image || null,
+            _isNative: false,
           }
         }
       }
     })
 
-    // Setup Local Notification Channel for Downloads (if native)
-    if (Capacitor.isNativePlatform()) {
-      try {
-        await LocalNotifications.createChannel({
-          id: 'downloads',
-          name: 'Downloads',
-          description: 'Notifications for offline video downloads',
-          importance: 3, // HIGH importance is 4, DEFAULT/MEDIUM is 3
-          visibility: 1,
-          vibration: false,
-          sound: null
-        }).catch(() => {})
-      } catch (e) {
-        console.warn('[DownloadStore] LocalNotifications channel creation failed', e)
-      }
-    }
-
-    const notifId = getNotificationId(downloadId)
-    let lastLoggedPct = -1
-
-    const updateNotification = async (pct, statusText) => {
-      if (!Capacitor.isNativePlatform()) return
-      // Throttle notification updates: only update at start, every 5%, or complete
-      if (pct !== 0 && pct !== 100 && pct - lastLoggedPct < 5) return
-      lastLoggedPct = pct
-
-      try {
-        await LocalNotifications.schedule({
-          notifications: [{
-            id: notifId,
-            title: displayTitle,
-            body: pct === 100 ? 'Download complete! Ready to watch offline.' : `Downloading... ${pct}% (${statusText})`,
-            channelId: 'downloads',
-            smallIcon: 'ic_stat_notify',
-            iconColor: '#e50914',
-            ongoing: pct < 100, // ongoing notification while downloading
-            autoCancel: pct === 100,
-            schedule: { at: new Date(Date.now() + 50) }
-          }]
-        }).catch(() => {})
-      } catch (e) {
-        console.warn('[DownloadStore] Failed to update local notification', e)
-      }
-    }
-
-    // Resolve subtitles off-thread inside startDownload to avoid blocking UI
+    // Resolve subtitles (same as before)
     let subtitles = []
     try {
-      // Lazy fetch Arabic subtitles from OpenSubtitles via helper in Detail
       const fetchArabicSubtitles = async (imdb_id, season_number, episode_number) => {
         if (!imdb_id) return []
         try {
@@ -165,45 +164,203 @@ export const useDownloadStore = create((set, get) => ({
       console.warn('[DownloadStore] Failed to resolve subtitles', subErr)
     }
 
+    // --- TRY NATIVE BACKGROUND DOWNLOAD FIRST ---
+    if (backgroundDownload.enabled) {
+      try {
+        // Try to use the native Foreground Service
+        // For native, we pass segments pre-parsed. But we need the variant URL first.
+        let actualVariantUrl = variantUrl
+
+        // If no variant URL provided, resolve it first (this is quick - just fetches the stream URL)
+        if (!actualVariantUrl) {
+          set(state => ({
+            activeDownloads: {
+              ...state.activeDownloads,
+              [downloadId]: { ...state.activeDownloads[downloadId], speed: 'Resolving stream...' }
+            }
+          }))
+          try {
+            const data = await getDownloadQualities(tmdbId, type, season, episode)
+            actualVariantUrl = data.variants?.[0]?.url
+          } catch (resolveErr) {
+            console.warn('[DownloadStore] Failed to resolve stream URL, falling back to JS download:', resolveErr)
+            actualVariantUrl = null
+          }
+        }
+
+        if (actualVariantUrl) {
+          // Pass to native background service - it will fetch the playlist, parse segments,
+          // and download everything in the Foreground Service
+          await backgroundDownload.startDownload({
+            downloadId,
+            tmdbId,
+            title,
+            type,
+            season: season || 0,
+            episode: episode || 0,
+            quality: metadataRecord.quality || 'Auto',
+            image: metadataRecord.image || '',
+            variantUrl: actualVariantUrl,
+            displayName,
+            subtitles: subtitles.length > 0 ? subtitles : (metadataRecord.subtitles || []),
+            onProgress: (data) => {
+              // Update store from native progress
+              set(state => {
+                if (!state.activeDownloads[downloadId]) return {}
+                return {
+                  activeDownloads: {
+                    ...state.activeDownloads,
+                    [downloadId]: {
+                      ...state.activeDownloads[downloadId],
+                      progress: data.progress || 0,
+                      speed: data.status || 'Downloading...',
+                      _isNative: true,
+                    }
+                  }
+                }
+              })
+            },
+            onComplete: (data) => {
+              set(state => {
+                if (!state.activeDownloads[downloadId]) return {}
+                return {
+                  activeDownloads: {
+                    ...state.activeDownloads,
+                    [downloadId]: {
+                      ...state.activeDownloads[downloadId],
+                      progress: 100,
+                      speed: 'Complete',
+                      status: 'completed',
+                      _isNative: true,
+                    }
+                  }
+                }
+              })
+              // Sync with filesystem DB
+              setTimeout(() => downloadDatabase.syncWithFilesystem(), 1000)
+            },
+            onError: (data) => {
+              set(state => {
+                if (!state.activeDownloads[downloadId]) return {}
+                return {
+                  activeDownloads: {
+                    ...state.activeDownloads,
+                    [downloadId]: {
+                      ...state.activeDownloads[downloadId],
+                      speed: `Failed: ${data.error || 'Unknown error'}`,
+                      status: 'failed',
+                      _isNative: true,
+                    }
+                  }
+                }
+              })
+            },
+          })
+
+          // Mark that this is a native download
+          set(state => ({
+            activeDownloads: {
+              ...state.activeDownloads,
+              [downloadId]: {
+                ...state.activeDownloads[downloadId],
+                speed: 'Downloading in background...',
+                _isNative: true,
+              }
+            }
+          }))
+
+          console.log('[DownloadStore] Native background download started:', downloadId)
+          return // Native download started successfully
+        }
+      } catch (nativeErr) {
+        console.warn('[DownloadStore] Native download failed, falling back to JS:', nativeErr)
+        // Fall through to JS download
+      }
+    }
+
+    // --- FALLBACK: JS-BASED DOWNLOAD (original code) ---
+    // Setup Local Notification Channel
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await LocalNotifications.createChannel({
+          id: 'downloads',
+          name: 'Downloads',
+          description: 'Notifications for offline video downloads',
+          importance: 3,
+          visibility: 1,
+          vibration: false,
+          sound: null,
+        }).catch(() => {})
+      } catch (e) {
+        console.warn('[DownloadStore] LocalNotifications channel creation failed', e)
+      }
+    }
+
+    const notifId = getNotificationId(downloadId)
+    let lastLoggedPct = -1
+
+    const updateNotification = async (pct, statusText) => {
+      if (!Capacitor.isNativePlatform()) return
+      if (pct !== 0 && pct !== 100 && pct - lastLoggedPct < 5) return
+      lastLoggedPct = pct
+
+      try {
+        await LocalNotifications.schedule({
+          notifications: [{
+            id: notifId,
+            title: displayTitle,
+            body: pct === 100
+              ? 'Download complete! Ready to watch offline.'
+              : `Downloading... ${pct}% (${statusText})`,
+            channelId: 'downloads',
+            smallIcon: 'ic_stat_notify',
+            iconColor: '#e50914',
+            ongoing: pct < 100,
+            autoCancel: pct === 100,
+            schedule: { at: new Date(Date.now() + 50) },
+          }],
+        }).catch(() => {})
+      } catch (e) {
+        console.warn('[DownloadStore] Failed to update local notification', e)
+      }
+    }
+
     try {
       updateNotification(0, 'Initializing...')
       await downloadFromStream(
         tmdbId,
         type,
-        isTv ? `${safeTitle} S${season}E${episode}` : safeTitle,
+        displayName,
         season,
         episode,
         (pct, msg) => {
-          // Check if user cancelled this download
           if (get().cancelledDownloads.has(downloadId)) {
             throw new Error('Cancelled by user')
           }
 
-          // Update store state
           set(state => {
-            if (!state.activeDownloads[downloadId]) return {} // Already cleared/deleted
+            if (!state.activeDownloads[downloadId]) return {}
             return {
               activeDownloads: {
                 ...state.activeDownloads,
                 [downloadId]: {
                   ...state.activeDownloads[downloadId],
                   progress: pct,
-                  speed: msg
-                }
-              }
+                  speed: msg,
+                },
+              },
             }
           })
 
-          // Post progress to local notification
           updateNotification(pct, msg)
         },
         variantUrl,
         {
-          title: title,
+          title,
           image: metadataRecord.image || '',
           id: downloadId,
           quality: metadataRecord.quality || 'Auto',
-          subtitles: subtitles.length > 0 ? subtitles : (metadataRecord.subtitles || [])
+          subtitles: subtitles.length > 0 ? subtitles : (metadataRecord.subtitles || []),
         }
       )
 
@@ -217,9 +374,9 @@ export const useDownloadStore = create((set, get) => ({
               ...state.activeDownloads[downloadId],
               progress: 100,
               speed: 'Complete',
-              status: 'completed'
-            }
-          }
+              status: 'completed',
+            },
+          },
         }
       })
       updateNotification(100, 'Complete')
@@ -236,9 +393,9 @@ export const useDownloadStore = create((set, get) => ({
               ...state.activeDownloads[downloadId],
               progress: isCancelledError ? 0 : state.activeDownloads[downloadId]?.progress || 0,
               speed: isCancelledError ? 'Cancelled' : `Failed: ${e.message}`,
-              status: isCancelledError ? 'cancelled' : 'failed'
-            }
-          }
+              status: isCancelledError ? 'cancelled' : 'failed',
+            },
+          },
         }
       })
 
@@ -255,8 +412,8 @@ export const useDownloadStore = create((set, get) => ({
                 channelId: 'downloads',
                 smallIcon: 'ic_stat_notify',
                 iconColor: '#e50914',
-                ongoing: false
-              }]
+                ongoing: false,
+              }],
             }).catch(() => {})
           }
         } catch (notifErr) {
@@ -266,7 +423,12 @@ export const useDownloadStore = create((set, get) => ({
     }
   },
 
-  cancelDownload: (id) => {
+  cancelDownload: async (id) => {
+    // Also cancel via native plugin
+    if (backgroundDownload.enabled) {
+      await backgroundDownload.cancelDownload(id)
+    }
+
     set(state => {
       const nextCancelled = new Set(state.cancelledDownloads)
       nextCancelled.add(id)
@@ -276,13 +438,13 @@ export const useDownloadStore = create((set, get) => ({
         nextActive[id] = {
           ...nextActive[id],
           status: 'cancelled',
-          speed: 'Cancelled'
+          speed: 'Cancelled',
         }
       }
 
       return {
         cancelledDownloads: nextCancelled,
-        activeDownloads: nextActive
+        activeDownloads: nextActive,
       }
     })
 
@@ -298,5 +460,10 @@ export const useDownloadStore = create((set, get) => ({
       delete nextActive[id]
       return { activeDownloads: nextActive }
     })
-  }
+  },
+
+  // Re-export for quality selection
+  getDownloadQualities: async (tmdbId, type, season, episode) => {
+    return getDownloadQualities(tmdbId, type, season, episode)
+  },
 }))
